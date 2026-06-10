@@ -1,0 +1,515 @@
+<!DOCTYPE html><html class="dark" lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>LearnFlow Student Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "background": "#050816",
+                        "surface": "#0a0d1c",
+                        "surface-container": "#111526",
+                        "surface-container-high": "#1a1f35",
+                        "primary": "#6d3bd7",
+                        "primary-container": "#3c0091",
+                        "secondary": "#0566d9",
+                        "on-surface": "#dfe1f6",
+                        "on-surface-variant": "#958ea0",
+                        "outline": "#303444",
+                        "outline-variant": "#494454"
+                    },
+                    fontFamily: {
+                        "display-lg": ["Geist", "sans-serif"],
+                        "headline-lg": ["Geist", "sans-serif"],
+                        "headline-md": ["Geist", "sans-serif"],
+                        "body-lg": ["Inter", "sans-serif"],
+                        "body-md": ["Inter", "sans-serif"],
+                        "label-md": ["Geist", "sans-serif"],
+                        "label-sm": ["Geist", "sans-serif"]
+                    },
+                    boxShadow: {
+                        'glow-primary': '0 0 15px rgba(109, 59, 215, 0.15)',
+                        'glow-secondary': '0 0 15px rgba(5, 102, 217, 0.15)'
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            background-color: #050816;
+            color: #dfe1f6;
+        }
+
+        /* Glassmorphism / Linear Style Cards */
+        .bento-card {
+            background: #0a0d1c;
+            border: 1px solid #303444;
+            border-radius: 1rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .bento-card:hover {
+            border-color: #494454;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Focus styles for accessibility */
+        :focus-visible {
+            outline: 2px solid #6d3bd7;
+            outline-offset: 2px;
+        }
+
+        /* Sidebar Nav Highlight Pill */
+        .nav-item {
+            position: relative;
+            z-index: 1;
+        }
+        .nav-item.active {
+            background: #1a1f35;
+            color: #dfe1f6;
+            border: 1px solid #303444;
+        }
+
+        /* WebGL Canvas Wrappers */
+        .shader-bg {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            opacity: 0.3;
+            background: radial-gradient(circle at 0% 0%, rgba(109, 59, 215, 0.15), transparent 50%),
+                        radial-gradient(circle at 100% 100%, rgba(5, 102, 217, 0.15), transparent 50%);
+        }
+        
+        .hero-content {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Circular Progress */
+        .circular-chart {
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+            max-height: 200px;
+        }
+        .circle-bg {
+            fill: none;
+            stroke: #1a1f35;
+            stroke-width: 1.5;
+        }
+        .circle {
+            fill: none;
+            stroke-width: 1.5;
+            stroke-linecap: square;
+            animation: progress 1s ease-out forwards;
+        }
+        @keyframes progress {
+            0% { stroke-dasharray: 0 100; }
+        }
+        .circular-chart.primary .circle { stroke: #6d3bd7; }
+
+        /* Heatmap */
+        .heatmap-grid {
+            display: grid;
+            grid-template-rows: repeat(7, 1fr);
+            grid-auto-flow: column;
+            gap: 4px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+        }
+        .heatmap-cell {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+            background-color: #111526;
+            transition: all 0.2s ease;
+        }
+        .heatmap-cell:hover {
+            border: 1px solid #dfe1f6;
+            z-index: 10;
+        }
+        .heatmap-cell.level-1 { background-color: rgba(109, 59, 215, 0.2); }
+        .heatmap-cell.level-2 { background-color: rgba(109, 59, 215, 0.4); }
+        .heatmap-cell.level-3 { background-color: rgba(109, 59, 215, 0.7); }
+        .heatmap-cell.level-4 { background-color: #6d3bd7; }
+
+        /* Animations */
+        @keyframes flame {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.1) rotate(5deg); }
+        }
+        .animate-flame {
+            animation: flame 2s infinite ease-in-out;
+            color: #ffb4ab;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #303444; border-radius: 2px; }
+        ::-webkit-scrollbar-thumb:hover { background: #494454; }
+
+        /* Progress Bar Animation */
+        .progress-bar-fill {
+            transition: width 1s ease-in-out;
+        }
+    </style>
+</head>
+<body class="font-body-md text-on-surface antialiased min-h-screen flex selection:bg-primary/30 selection:text-white flex-col md:flex-row">
+<!-- Left Sidebar / Bottom Nav on Mobile / Rail on Tablet -->
+<nav class="fixed bottom-0 left-0 w-full md:w-20 lg:w-64 md:h-screen bg-background border-t md:border-t-0 md:border-r border-outline flex md:flex-col py-2 md:py-8 z-50 transition-all">
+<!-- Header -->
+<div class="hidden md:flex px-6 mb-8 items-center gap-3 justify-center lg:justify-start">
+<div class="w-8 h-8 rounded border border-outline shrink-0 overflow-hidden">
+<img alt="User profile photo" class="w-full h-full object-cover grayscale contrast-125" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCUkj5Q1HBPvoAxVcX-c7ZyukYfquUusfMh9F6K_fJKwQUSKYwyCD-RyGJhSkD8t3qMtf7UhQDFc66lLQzwecDbpF2qVPe88kFmOuKHwux_hGqLPunQjIttjfgP_G0qomdmAXwp8MQ18YJ_1tQx_xvJtVk22VHdikK9m8rI6AdIojuEc9m-_ZAFc_1SnUPUBdYxFtK_k_Bs0qGAO81Jqh2Oz02KJ3zgKliBZ-o2SPbsipsS1qwP8s7RNAeVKggfa8qi4Ud7rUVysZ4">
+</div>
+<div class="hidden lg:block">
+<h1 class="font-display-lg text-base font-bold text-on-surface tracking-tight leading-none">LearnFlow</h1>
+<p class="font-label-sm text-[10px] text-on-surface-variant mt-1 tracking-wide uppercase">Premium</p>
+</div>
+</div>
+<!-- Navigation Links -->
+<div class="flex-1 flex flex-row md:flex-col gap-1 px-4 overflow-y-auto justify-around md:justify-start w-full">
+<a aria-label="Dashboard" class="nav-item active flex items-center gap-3 px-3 py-2 rounded-lg transition-all bg-surface-container-high border border-outline shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] justify-center lg:justify-start min-h-[44px]" href="#">
+<span class="material-symbols-outlined text-[20px] text-primary">grid_view</span>
+<span class="font-label-md text-sm font-medium hidden lg:block">Dashboard</span>
+</a>
+<a aria-label="Courses" class="nav-item flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface transition-all rounded-lg hover:bg-surface-container/50 hover:backdrop-blur-sm justify-center lg:justify-start min-h-[44px]" href="#">
+<span class="material-symbols-outlined text-[20px]">auto_stories</span>
+<span class="font-label-md text-sm hidden lg:block">Courses</span>
+</a>
+<a aria-label="Progress" class="nav-item flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface transition-all rounded-lg hover:bg-surface-container/50 hover:backdrop-blur-sm justify-center lg:justify-start min-h-[44px]" href="#">
+<span class="material-symbols-outlined text-[20px]">trending_up</span>
+<span class="font-label-md text-sm hidden lg:block">Progress</span>
+</a>
+<a aria-label="Awards" class="nav-item flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface transition-all rounded-lg hover:bg-surface-container/50 hover:backdrop-blur-sm justify-center lg:justify-start min-h-[44px]" href="#">
+<span class="material-symbols-outlined text-[20px]">emoji_events</span>
+<span class="font-label-md text-sm hidden lg:block">Awards</span>
+</a>
+<div class="hidden md:block mt-6 mb-2 px-3">
+<p class="text-[10px] uppercase tracking-[0.2em] text-on-surface-variant font-semibold opacity-60 hidden lg:block">Workspace</p>
+<hr class="lg:hidden border-outline my-2">
+</div>
+<a aria-label="Settings" class="nav-item flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface transition-all rounded-lg hover:bg-surface-container/50 hover:backdrop-blur-sm justify-center lg:justify-start min-h-[44px]" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span class="font-label-md text-sm hidden lg:block">Settings</span>
+</a>
+<a aria-label="Updates" class="hidden md:flex nav-item items-center justify-between px-3 py-2 text-on-surface-variant hover:text-on-surface transition-all rounded-lg hover:bg-surface-container/50 hover:backdrop-blur-sm lg:justify-between min-h-[44px]" href="#">
+<div class="flex items-center gap-3 justify-center lg:justify-start">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="font-label-md text-sm hidden lg:block">Updates</span>
+</div>
+<span class="bg-primary/20 text-primary text-[10px] px-1.5 py-0.5 rounded-full font-bold border border-primary/20 hidden lg:block">3</span>
+<span class="lg:hidden absolute top-1 right-1 w-2 h-2 bg-primary rounded-full"></span>
+</a>
+</div>
+<!-- CTA & Footer -->
+<div class="hidden md:flex px-4 mt-auto flex-col gap-4">
+<div class="hidden lg:block p-4 rounded border border-outline bg-surface-container relative overflow-hidden group">
+<p class="text-xs text-on-surface-variant mb-3 relative z-10 leading-relaxed">Unlock advanced AI coaching and unlimited projects.</p>
+<button class="w-full py-1.5 bg-on-surface text-background rounded font-label-md text-xs font-semibold hover:bg-white transition-colors focus:ring-2 focus:ring-primary focus:outline-none relative z-10 min-h-[44px]">
+                Upgrade to Pro
+            </button>
+</div>
+<a aria-label="Log Out" class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface transition-colors rounded justify-center lg:justify-start min-h-[44px]" href="#">
+<span class="material-symbols-outlined text-[18px]">logout</span>
+<span class="font-label-md text-sm hidden lg:block">Log Out</span>
+</a>
+</div>
+</nav>
+<!-- Main Content -->
+<main class="md:ml-20 lg:ml-64 flex-1 p-4 md:p-8 min-h-screen pb-20 md:pb-8">
+<div class="max-w-[1200px] mx-auto">
+<!-- Header Actions -->
+<header class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 sm:gap-0">
+<div>
+<h2 class="text-xl font-semibold tracking-tight">Overview</h2>
+<p class="text-sm text-on-surface-variant mt-1">Track your learning velocity and AI insights.</p>
+</div>
+<div class="flex gap-2 w-full sm:w-auto">
+<button class="flex-1 sm:flex-none px-3 py-1.5 rounded border border-outline hover:bg-surface-container transition-colors text-xs font-medium flex items-center justify-center gap-2 min-h-[44px] focus:ring-2 focus:ring-primary focus:outline-none">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+                    Last 30 Days
+                </button>
+<button class="flex-1 sm:flex-none px-3 py-1.5 rounded bg-on-surface text-background hover:bg-white active:bg-gray-200 transition-colors text-xs font-medium flex items-center justify-center gap-2 min-h-[44px] focus:ring-2 focus:ring-primary focus:outline-none">
+<span class="material-symbols-outlined text-[16px]">add</span>
+                    New Project
+                </button>
+</div>
+</header>
+<!-- Asymmetrical Bento Grid -->
+<section aria-label="Dashboard Overview" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 auto-rows-[minmax(120px,auto)]">
+<!-- Hero Card (Col Span 8, Row Span 2) -->
+<article class="bento-card col-span-1 md:col-span-2 lg:col-span-8 row-span-2 p-6 md:p-8 flex flex-col justify-between min-h-[320px]">
+<div class="shader-bg" style="background: radial-gradient(circle at 20% 30%, rgba(109, 59, 215, 0.3), transparent 70%), radial-gradient(circle at 80% 70%, rgba(5, 102, 217, 0.25), transparent 70%), radial-gradient(circle at 50% 50%, rgba(76, 215, 246, 0.1), transparent 80%); opacity: 0.8;"></div>
+<div class="hero-content flex flex-col md:flex-row justify-between items-start gap-8 md:gap-12 h-full relative z-10">
+<div class="flex flex-col justify-between h-full max-w-lg">
+<div>
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container border border-outline mb-6 md:mb-8">
+<span class="material-symbols-outlined text-[14px] animate-flame" style="font-variation-settings: &quot;FILL&quot; 1;">local_fire_department</span>
+<span class="text-xs font-medium tracking-wide text-on-surface">🔥 14-Day Velocity Streak</span>
+</div>
+<h3 class="font-headline-lg text-3xl md:text-4xl lg:text-[52px] font-bold text-on-surface mb-4 md:mb-6 tracking-tight leading-[1.1]"></h3><h2 class="font-headline-lg text-4xl lg:text-5xl font-bold text-white mb-4 tracking-tighter leading-tight" style="--tw-border-spacing-y: 0; --tw-translate-x: 0; --tw-translate-y: 0; --tw-rotate: 0; --tw-skew-x: 0; --tw-skew-y: 0; --tw-scale-x: 1; --tw-scale-y: 1; --tw-pan-x: ; --tw-pan-y: ; --tw-pinch-zoom: ; --tw-scroll-snap-strictness: proximity; --tw-gradient-from-position: ; --tw-gradient-via-position: ; --tw-gradient-to-position: ; --tw-ordinal: ; --tw-slashed-zero: ; --tw-numeric-figure: ; --tw-numeric-spacing: ; --tw-numeric-fraction: ; --tw-ring-inset: ; --tw-ring-offset-width: 0px; --tw-ring-offset-color: #fff; --tw-ring-color: rgb(59 130 246 / 0.5); --tw-ring-offset-shadow: 0 0 #0000; --tw-ring-shadow: 0 0 #0000; --tw-shadow: 0 0 #0000; --tw-shadow-colored: 0 0 #0000; --tw-blur: ; --tw-brightness: ; --tw-contrast: ; --tw-grayscale: ; --tw-hue-rotate: ; --tw-invert: ; --tw-saturate: ; --tw-sepia: ; --tw-drop-shadow: ; --tw-backdrop-blur: ; --tw-backdrop-brightness: ; --tw-backdrop-contrast: ; --tw-backdrop-grayscale: ; --tw-backdrop-hue-rotate: ; --tw-backdrop-invert: ; --tw-backdrop-opacity: ; --tw-backdrop-saturate: ; --tw-backdrop-sepia: ; --tw-contain-size: ; --tw-contain-layout: ; --tw-contain-paint: ; --tw-contain-style: ; font-size: 3rem; line-height: 1; letter-spacing: -0.05em; --tw-text-opacity: 1; color: rgb(255, 255, 255); background-color: rgba(255, 255, 255, 0.02); outline: none !important; box-shadow: none !important;">Welcome back,<br style="--tw-border-spacing-y: 0; --tw-translate-x: 0; --tw-translate-y: 0; --tw-rotate: 0; --tw-skew-x: 0; --tw-skew-y: 0; --tw-scale-x: 1; --tw-scale-y: 1; --tw-pan-x: ; --tw-pan-y: ; --tw-pinch-zoom: ; --tw-scroll-snap-strictness: proximity; --tw-gradient-from-position: ; --tw-gradient-via-position: ; --tw-gradient-to-position: ; --tw-ordinal: ; --tw-slashed-zero: ; --tw-numeric-figure: ; --tw-numeric-spacing: ; --tw-numeric-fraction: ; --tw-ring-inset: ; --tw-ring-offset-width: 0px; --tw-ring-offset-color: #fff; --tw-ring-color: rgb(59 130 246 / 0.5); --tw-ring-offset-shadow: 0 0 #0000; --tw-ring-shadow: 0 0 #0000; --tw-shadow: 0 0 #0000; --tw-shadow-colored: 0 0 #0000; --tw-blur: ; --tw-brightness: ; --tw-contrast: ; --tw-grayscale: ; --tw-hue-rotate: ; --tw-invert: ; --tw-saturate: ; --tw-sepia: ; --tw-drop-shadow: ; --tw-backdrop-blur: ; --tw-backdrop-brightness: ; --tw-backdrop-contrast: ; --tw-backdrop-grayscale: ; --tw-backdrop-hue-rotate: ; --tw-backdrop-invert: ; --tw-backdrop-opacity: ; --tw-backdrop-saturate: ; --tw-backdrop-sepia: ; --tw-contain-size: ; --tw-contain-layout: ; --tw-contain-paint: ; --tw-contain-style: ;"><span class="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary" style="--tw-border-spacing-y: 0; --tw-translate-x: 0; --tw-translate-y: 0; --tw-rotate: 0; --tw-skew-x: 0; --tw-skew-y: 0; --tw-scale-x: 1; --tw-scale-y: 1; --tw-pan-x: ; --tw-pan-y: ; --tw-pinch-zoom: ; --tw-scroll-snap-strictness: proximity; --tw-gradient-from-position: ; --tw-gradient-via-position: ; --tw-gradient-to-position: ; --tw-ordinal: ; --tw-slashed-zero: ; --tw-numeric-figure: ; --tw-numeric-spacing: ; --tw-numeric-fraction: ; --tw-ring-inset: ; --tw-ring-offset-width: 0px; --tw-ring-offset-color: #fff; --tw-ring-color: rgb(59 130 246 / 0.5); --tw-ring-offset-shadow: 0 0 #0000; --tw-ring-shadow: 0 0 #0000; --tw-shadow: 0 0 #0000; --tw-shadow-colored: 0 0 #0000; --tw-blur: ; --tw-brightness: ; --tw-contrast: ; --tw-grayscale: ; --tw-hue-rotate: ; --tw-invert: ; --tw-saturate: ; --tw-sepia: ; --tw-drop-shadow: ; --tw-backdrop-blur: ; --tw-backdrop-brightness: ; --tw-backdrop-contrast: ; --tw-backdrop-grayscale: ; --tw-backdrop-hue-rotate: ; --tw-backdrop-invert: ; --tw-backdrop-opacity: ; --tw-backdrop-saturate: ; --tw-backdrop-sepia: ; --tw-contain-size: ; --tw-contain-layout: ; --tw-contain-paint: ; --tw-contain-style: ; background-image: linear-gradient(to right, rgb(139, 92, 246), rgb(6, 182, 212)); --tw-gradient-from: #8b5cf6; --tw-gradient-to: #06b6d4; --tw-gradient-stops: #8b5cf6 , #06b6d4; background-clip: text; color: transparent;">Sanjeev</span></h2>
+<p class="font-body-lg text-base md:text-lg text-on-surface-variant max-w-md leading-relaxed">Your cognitive load is optimal today. Recommend focusing on <span class="text-on-surface font-medium">Advanced React Performance</span>.</p>
+</div>
+<div class="mt-8 md:mt-10 flex items-center gap-8 md:gap-10">
+<div class="flex flex-col gap-1">
+<span class="text-2xl md:text-3xl font-semibold text-on-surface tracking-tight">86</span>
+<span class="text-[10px] text-on-surface-variant uppercase tracking-widest font-medium">Modules</span>
+</div>
+<div class="w-px h-10 bg-outline"></div>
+<div class="flex flex-col gap-1">
+<span class="text-2xl md:text-3xl font-semibold text-on-surface tracking-tight">124<span class="text-sm text-on-surface-variant ml-1">h</span></span>
+<span class="text-[10px] text-on-surface-variant uppercase tracking-widest font-medium">Focus Time</span>
+</div>
+</div>
+</div>
+<div class="relative w-40 h-40 md:w-48 md:h-48 shrink-0 flex items-center justify-center self-center md:self-start">
+<svg class="circular-chart primary w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+<path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+<path class="circle" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" stroke-dasharray="81, 100"></path>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+<span class="text-[10px] text-on-surface-variant uppercase tracking-widest font-medium mb-1">Level</span>
+<span class="text-3xl md:text-4xl font-bold text-on-surface tracking-tight">12</span>
+<span class="text-[10px] text-on-surface-variant mt-1">2450 / 3000 XP</span>
+</div>
+</div>
+</div>
+</article>
+<!-- AI Coach Card (Col Span 4, Row Span 2) -->
+<article class="bento-card col-span-1 md:col-span-1 lg:col-span-4 row-span-2 p-6 flex flex-col"><div class="flex justify-between items-start mb-4">
+<h3 class="font-semibold text-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary">hub</span>
+        Learning Intelligence System
+    </h3>
+<span class="bg-secondary/10 text-secondary text-[10px] px-2 py-0.5 rounded-full font-medium uppercase tracking-wider border border-secondary/20">Active</span>
+</div>
+<div class="flex-1 flex flex-col justify-center items-center py-4 min-h-[160px] relative">
+<div class="absolute inset-0 bg-secondary/5 blur-3xl rounded-full"></div>
+<svg class="w-full h-40 relative z-10" fill="none" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<circle cx="50" cy="50" r="35" stroke="#303444" stroke-dasharray="1 4" stroke-width="0.5"></circle>
+<circle cx="50" cy="50" r="20" stroke="#303444" stroke-dasharray="2 2" stroke-width="0.5"></circle>
+<g class="nodes">
+<circle cx="50" cy="15" fill="#6d3bd7" r="2.5"></circle>
+<circle cx="85" cy="50" fill="#0566d9" r="2.5"></circle>
+<circle cx="50" cy="85" fill="#4cd7f6" r="2.5"></circle>
+<circle cx="15" cy="50" fill="#ffb4ab" r="2.5"></circle>
+<circle cx="30" cy="30" fill="#6d3bd7" r="1.5"></circle>
+<circle cx="70" cy="70" fill="#0566d9" r="1.5"></circle>
+<circle cx="50" cy="50" fill="#dfe1f6" r="4"></circle>
+</g>
+<g opacity="0.6" stroke="#303444" stroke-width="0.5">
+<path d="M50 15 L50 50 M85 50 L50 50 M50 85 L50 50 M15 50 L50 50 M30 30 L50 50 M70 70 L50 50"></path>
+<path d="M50 15 L85 50 L50 85 L15 50 Z"></path>
+</g>
+</svg>
+</div>
+<div class="mt-auto space-y-2">
+<div class="p-3 rounded-lg bg-surface-container-high border border-outline hover:border-secondary/50 transition-colors cursor-pointer group">
+<div class="flex justify-between items-center mb-1">
+<p class="text-[9px] text-on-surface-variant uppercase tracking-widest">Recommended</p>
+<span class="text-[9px] text-secondary font-bold uppercase">High Priority</span>
+</div>
+<p class="text-sm font-semibold text-on-surface group-hover:text-secondary transition-colors">Advanced Server Components</p>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div class="p-2 rounded border border-outline/50 bg-surface-container/30">
+<p class="text-[9px] text-on-surface-variant uppercase mb-1">Velocity</p>
+<p class="text-xs font-bold text-secondary">+24% w/w</p>
+</div>
+<div class="p-2 rounded border border-outline/50 bg-surface-container/30">
+<p class="text-[9px] text-on-surface-variant uppercase mb-1">Completion</p>
+<p class="text-xs font-bold text-on-surface">92%</p>
+</div>
+</div>
+<div class="flex justify-between items-center py-2 px-1 border-t border-outline/50">
+<span class="text-xs text-on-surface-variant">Mastery Timeline</span>
+<span class="text-xs font-medium text-primary">14 Days</span>
+</div>
+</div></article>
+<!-- Activity Heatmap (Col Span 8, Row Span 1) -->
+<article class="bento-card col-span-1 md:col-span-1 lg:col-span-8 p-6 flex flex-col justify-center overflow-hidden">
+<div class="flex justify-between items-end mb-6">
+<div>
+<h3 class="font-medium text-sm text-on-surface mb-1">Contribution Activity</h3>
+<div class="flex items-baseline gap-2">
+<p class="text-xl font-semibold tracking-tight">1,248 <span class="text-xs font-normal text-on-surface-variant">sessions</span></p>
+<span class="text-xs text-on-surface-variant hidden sm:inline">| Avg: 4.2h/day</span>
+</div>
+</div>
+<div class="flex items-center gap-2 text-[10px] text-on-surface-variant">
+<span class="hidden sm:inline">Less</span>
+<div class="w-2.5 h-2.5 rounded-sm bg-[#111526]"></div>
+<div class="w-2.5 h-2.5 rounded-sm bg-primary/20"></div>
+<div class="w-2.5 h-2.5 rounded-sm bg-primary/40"></div>
+<div class="w-2.5 h-2.5 rounded-sm bg-primary/70"></div>
+<div class="w-2.5 h-2.5 rounded-sm bg-primary"></div>
+<span class="hidden sm:inline">More</span>
+</div>
+</div>
+<div class="flex text-[10px] text-on-surface-variant mb-2 justify-between px-1">
+<span class="">Jan</span><span class="">Feb</span><span class="">Mar</span><span class="">Apr</span><span class="">May</span><span class="">Jun</span>
+</div>
+<div class="heatmap-grid w-full" id="activity-heatmap"><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-4"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-3"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell"></div><div class="heatmap-cell level-1"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell level-2"></div><div class="heatmap-cell"></div></div>
+</article>
+<!-- Learning Forecast Card (Col Span 4, Row Span 1) -->
+<article class="bento-card col-span-1 md:col-span-2 lg:col-span-4 p-6 flex flex-col gap-4">
+<h3 class="font-medium text-sm text-on-surface">Learning Forecast</h3>
+<div class="flex flex-col gap-4 mt-2">
+<div class="flex justify-between items-center">
+<div>
+<p class="text-xs text-on-surface-variant mb-1">Predicted Monthly XP</p>
+<p class="text-lg font-semibold">12,400</p>
+</div>
+<div class="text-right">
+<p class="text-xs text-on-surface-variant mb-1">Growth</p>
+<p class="text-sm font-medium text-secondary">+12%</p>
+</div>
+</div>
+<div class="bg-surface-container rounded p-3 border border-outline">
+<div class="flex justify-between items-center mb-2">
+<span class="text-xs text-on-surface-variant">Consistency Score</span>
+<span class="text-xs font-medium text-on-surface">94%</span>
+</div>
+<div class="w-full bg-[#111526] rounded-full h-1 overflow-hidden">
+<div class="bg-primary h-full rounded-full progress-bar-fill" style="width: 94%"></div>
+</div>
+</div>
+</div>
+</article>
+<!-- Premium Course Cards (Col Span 12 -> split inside) -->
+<section aria-label="Active Courses" class="col-span-1 md:col-span-2 lg:col-span-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Course 1 -->
+<article class="bento-card p-5 group cursor-pointer flex flex-col h-full bg-gradient-to-b from-surface to-surface-container focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" style="background: radial-gradient(at top left, rgba(109, 59, 215, 0.1), transparent 60%), #0a0d1c;" tabindex="0">
+<div class="flex justify-between items-start mb-4">
+<div class="w-8 h-8 rounded bg-primary/10 border border-primary/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-primary text-[18px]">code</span>
+</div>
+<span class="bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded text-[9px] font-medium uppercase tracking-wider text-primary">Advanced</span>
+</div>
+<div class="mb-6">
+<h4 class="text-sm font-medium text-on-surface tracking-tight mb-1 group-hover:text-primary transition-colors">Advanced React</h4>
+<p class="text-xs text-on-surface-variant">Est. Completion: Oct 24</p>
+</div>
+<div class="mt-auto">
+<div class="flex justify-between text-[10px] font-medium mb-2">
+<span class="text-on-surface">Velocity: 65%</span>
+<span class="text-on-surface-variant">12/18</span>
+</div>
+<div class="w-full bg-surface-container-high rounded-full overflow-hidden h-1.5">
+<div class="bg-primary h-full rounded-full progress-bar-fill" style="width: 65%"></div>
+</div>
+</div>
+</article>
+<!-- Course 2 -->
+<article class="bento-card p-5 group cursor-pointer flex flex-col h-full bg-gradient-to-b from-surface to-surface-container focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none" style="background: radial-gradient(at top left, rgba(149, 142, 160, 0.1), transparent 60%), #0a0d1c;" tabindex="0">
+<div class="flex justify-between items-start mb-4">
+<div class="w-8 h-8 rounded bg-secondary/10 border border-secondary/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-secondary text-[18px]">terminal</span>
+</div>
+<span class="bg-secondary/10 border border-secondary/20 px-1.5 py-0.5 rounded text-[9px] font-medium uppercase tracking-wider text-secondary">Intermediate</span>
+</div>
+<div class="mb-6">
+<h4 class="text-sm font-medium text-on-surface tracking-tight mb-1 group-hover:text-secondary transition-colors">Next.js Mastery</h4>
+<p class="text-xs text-on-surface-variant">Est. Completion: Nov 12</p>
+</div>
+<div class="mt-auto">
+<div class="flex justify-between text-[10px] font-medium mb-2">
+<span class="text-on-surface">Velocity: 32%</span>
+<span class="text-on-surface-variant">4/12</span>
+</div>
+<div class="w-full bg-surface-container-high rounded-full overflow-hidden h-1.5">
+<div class="bg-secondary h-full rounded-full progress-bar-fill" style="width: 32%"></div>
+</div>
+</div>
+</article>
+<!-- Course 3 -->
+<article class="bento-card p-5 group cursor-pointer flex flex-col h-full bg-gradient-to-b from-surface to-surface-container focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none" style="background: radial-gradient(at top left, rgba(5, 102, 217, 0.1), transparent 60%), #0a0d1c;" tabindex="0">
+<div class="flex justify-between items-start mb-4">
+<div class="w-8 h-8 rounded bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-cyan-400 text-[18px]">javascript</span>
+</div>
+<span class="bg-cyan-500/10 border border-cyan-500/20 px-1.5 py-0.5 rounded text-[9px] font-medium uppercase tracking-wider text-cyan-400">Advanced</span>
+</div>
+<div class="mb-6">
+<h4 class="text-sm font-medium text-on-surface tracking-tight mb-1 group-hover:text-cyan-400 transition-colors">TypeScript Pro</h4>
+<p class="text-xs text-on-surface-variant">Est. Completion: Sep 30</p>
+</div>
+<div class="mt-auto">
+<div class="flex justify-between text-[10px] font-medium mb-2">
+<span class="text-on-surface">Velocity: 88%</span>
+<span class="text-on-surface-variant">22/25</span>
+</div>
+<div class="w-full bg-surface-container-high rounded-full overflow-hidden h-1.5">
+<div class="bg-cyan-400 h-full rounded-full progress-bar-fill" style="width: 88%"></div>
+</div>
+</div>
+</article>
+<!-- Course 4 -->
+<article class="bento-card p-5 group cursor-pointer flex flex-col h-full bg-gradient-to-b from-surface to-surface-container focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none" style="background: radial-gradient(at top left, rgba(223, 225, 246, 0.05), transparent 60%), #0a0d1c;" tabindex="0">
+<div class="flex justify-between items-start mb-4">
+<div class="w-8 h-8 rounded bg-amber-500/10 border border-amber-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-amber-400 text-[18px]">account_tree</span>
+</div>
+<span class="bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded text-[9px] font-medium uppercase tracking-wider text-amber-400">Expert</span>
+</div>
+<div class="mb-6">
+<h4 class="text-sm font-medium text-on-surface tracking-tight mb-1 group-hover:text-amber-400 transition-colors">System Design</h4>
+<p class="text-xs text-on-surface-variant">Est. Completion: Dec 01</p>
+</div>
+<div class="mt-auto">
+<div class="flex justify-between text-[10px] font-medium mb-2">
+<span class="text-on-surface">Velocity: 15%</span>
+<span class="text-on-surface-variant">2/14</span>
+</div>
+<div class="w-full bg-surface-container-high rounded-full overflow-hidden h-1.5">
+<div class="bg-amber-400 h-full rounded-full progress-bar-fill" style="width: 15%"></div>
+</div>
+</div>
+</article>
+</section>
+</section>
+</div>
+</main>
+<script>
+    // Heatmap Generation
+    document.addEventListener('DOMContentLoaded', () => {
+        const heatmapContainer = document.getElementById('activity-heatmap');
+        if (heatmapContainer) {
+            // ~6 months of data
+            for (let i = 0; i < 182; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'heatmap-cell';
+                
+                const rand = Math.random();
+                if (rand > 0.95) cell.classList.add('level-4');
+                else if (rand > 0.8) cell.classList.add('level-3');
+                else if (rand > 0.6) cell.classList.add('level-2');
+                else if (rand > 0.3) cell.classList.add('level-1');
+                
+                heatmapContainer.appendChild(cell);
+            }
+        }
+    });
+</script>
+
+
+
+
+
+
+
+
+
+
+</body></html>
