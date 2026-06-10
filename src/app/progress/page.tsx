@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getCourses } from '@/actions/courses'
+import { getWeeklyActivity, getDashboardStats } from '@/actions/progress'
 import ProgressContent from '@/components/ProgressContent'
 import { ProgressErrorFallback } from '@/components/ErrorFallbacks'
 import { Course } from '@/types'
@@ -13,16 +14,32 @@ export const metadata: Metadata = {
 
 export default async function ProgressPage() {
   let courses: Course[] = []
+  let weeklyActivity: { day: string; hours: number; sessions: number }[] = []
+  let stats: {
+    modulesCompleted: number
+    focusHours: number
+    streakDays: number
+    level: number
+    currentXP: number
+    maxXP: number
+  } | null = null
   let errorOccurred = false
 
   try {
-    courses = await getCourses()
+    const [fetchedCourses, fetchedWeekly, fetchedStats] = await Promise.all([
+      getCourses(),
+      getWeeklyActivity(),
+      getDashboardStats(),
+    ])
+    courses = fetchedCourses
+    weeklyActivity = fetchedWeekly
+    stats = fetchedStats
   } catch (error) {
     console.error('Error fetching progress content:', error)
     errorOccurred = true
   }
 
-  if (errorOccurred) {
+  if (errorOccurred || !stats) {
     return (
       <div className="p-4 md:p-8 max-w-[1200px] mx-auto">
         <header className="mb-8">
@@ -36,5 +53,11 @@ export default async function ProgressPage() {
     )
   }
 
-  return <ProgressContent courses={courses} />
+  return (
+    <ProgressContent
+      courses={courses}
+      weeklyActivity={weeklyActivity}
+      stats={stats}
+    />
+  )
 }

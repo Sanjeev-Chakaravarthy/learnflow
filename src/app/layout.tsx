@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import './globals.css'
 import Sidebar from '@/components/Sidebar'
 import { NotificationProvider } from '@/context/NotificationContext'
+import { getUserProfile } from '@/actions/auth'
+import MainContentWrapper from '@/components/MainContentWrapper'
 
 export const metadata: Metadata = {
   title: {
@@ -19,11 +21,13 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const profile = await getUserProfile()
+
   return (
     <html lang="en" className="dark">
       <head>
@@ -47,16 +51,10 @@ export default function RootLayout({
 
         <NotificationProvider>
           <div className="flex min-h-screen">
-            <Sidebar />
+            <Sidebar profile={profile} />
 
-            {/* Main Content — offset for sidebar */}
-            <main
-              id="main-content"
-              className="flex-1 min-h-screen md:ml-20 lg:ml-64 pb-20 md:pb-0 pt-16 md:pt-0"
-              tabIndex={-1}
-            >
-              {children}
-            </main>
+            {/* Main Content — dynamic offset for sidebar */}
+            <MainContentWrapper>{children}</MainContentWrapper>
           </div>
         </NotificationProvider>
       </body>

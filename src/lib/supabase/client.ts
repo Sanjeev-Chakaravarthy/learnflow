@@ -1,8 +1,13 @@
-import { createClient } from '@supabase/supabase-js'
+import { createBrowserClient } from '@supabase/ssr'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+const sanitizeUrl = (url: string | undefined) => {
+  if (!url) return ''
+  return url.replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '')
+}
+
+const supabaseUrl = sanitizeUrl(process.env.NEXT_PUBLIC_SUPABASE_URL)
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
 export const supabaseClient = supabaseUrl && supabaseAnonKey
-  ? createClient(supabaseUrl, supabaseAnonKey)
+  ? createBrowserClient(supabaseUrl, supabaseAnonKey)
   : null

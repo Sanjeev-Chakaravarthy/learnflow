@@ -2,7 +2,21 @@
 
 import { motion } from 'framer-motion'
 
-export default function LearningIntelligenceCard() {
+interface LearningIntelligenceCardProps {
+  recommendedCourse?: string
+  completionRate?: number
+  focusHours?: number
+}
+
+export default function LearningIntelligenceCard({
+  recommendedCourse = 'Advanced Server Components',
+  completionRate = 92,
+  focusHours = 0,
+}: LearningIntelligenceCardProps) {
+  // Compute study velocity comparison text
+  const velocityText = focusHours > 20 ? 'High' : 'Normal'
+  const velocityRate = focusHours > 20 ? '+24%' : '+8%'
+
   return (
     <motion.article 
       className="bento-card col-span-1 md:col-span-1 lg:col-span-4 row-span-2 p-6 flex flex-col cursor-pointer hover:border-secondary-light/50 hover:shadow-[0_0_20px_rgba(59,130,246,0.15)] transition-all duration-300"
@@ -56,25 +70,25 @@ export default function LearningIntelligenceCard() {
             <p className="text-[9px] text-on-surface-variant uppercase tracking-widest">Recommended</p>
             <span className="text-[9px] text-secondary font-bold uppercase">High Priority</span>
           </div>
-          <p className="text-sm font-semibold text-on-surface group-hover:text-secondary transition-colors">
-            Advanced Server Components
+          <p className="text-sm font-semibold text-on-surface group-hover:text-secondary transition-colors truncate">
+            {recommendedCourse}
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div className="p-2 rounded border border-outline/50 bg-surface-container/30">
             <p className="text-[9px] text-on-surface-variant uppercase mb-1">Velocity</p>
-            <p className="text-xs font-bold text-secondary">+24% w/w</p>
+            <p className="text-xs font-bold text-secondary">{velocityRate} {velocityText.toLowerCase()}</p>
           </div>
           <div className="p-2 rounded border border-outline/50 bg-surface-container/30">
             <p className="text-[9px] text-on-surface-variant uppercase mb-1">Completion</p>
-            <p className="text-xs font-bold text-on-surface">92%</p>
+            <p className="text-xs font-bold text-on-surface">{completionRate}%</p>
           </div>
         </div>
 
         <div className="flex justify-between items-center py-2 px-1 border-t border-outline/50">
           <span className="text-xs text-on-surface-variant">Mastery Timeline</span>
-          <span className="text-xs font-medium text-primary">14 Days</span>
+          <span className="text-xs font-medium text-primary">Dynamic</span>
         </div>
       </div>
     </motion.article>

@@ -1,6 +1,13 @@
 'use client'
 
-import React, { createContext, useContext, useState } from 'react'
+import React, { createContext, useContext, useState, useEffect } from 'react'
+import {
+  getUserNotifications,
+  markAllNotificationsRead,
+  toggleNotificationRead,
+  deleteUserNotification,
+  clearAllNotifications,
+} from '@/actions/notifications'
 
 export interface Notification {
   id: string
@@ -14,78 +21,66 @@ export interface Notification {
 interface NotificationContextType {
   notifications: Notification[]
   unreadCount: number
-  markAllRead: () => void
-  toggleRead: (id: string) => void
-  deleteNotification: (id: string) => void
-  clearAll: () => void
+  markAllRead: () => Promise<void>
+  toggleRead: (id: string) => Promise<void>
+  deleteNotification: (id: string) => Promise<void>
+  clearAll: () => Promise<void>
+  refreshNotifications: () => Promise<void>
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined)
 
-const initialNotifications: Notification[] = [
-  {
-    id: '1',
-    title: 'Daily Streak Maintained',
-    message: 'Congratulations! You kept your 14-day learning streak alive. Keep it up!',
-    type: 'streak',
-    read: false,
-    createdAt: '2 hours ago',
-  },
-  {
-    id: '2',
-    title: 'AI Insight Available',
-    message: 'Your AI Coach generated a new personalized study plan based on your recent velocity.',
-    type: 'ai',
-    read: false,
-    createdAt: '5 hours ago',
-  },
-  {
-    id: '3',
-    title: 'Achievement Unlocked',
-    message: 'You earned the "TypeScript Pro" badge for scoring 88% on your TypeScript quiz!',
-    type: 'award',
-    read: false,
-    createdAt: '1 day ago',
-  },
-  {
-    id: '4',
-    title: 'Course Enrolled Successfully',
-    message: 'You have been successfully registered for "System Design Fundamentals". Start learning today!',
-    type: 'course',
-    read: true,
-    createdAt: '3 days ago',
-  },
-  {
-    id: '5',
-    title: 'System Update Completed',
-    message: 'LearnFlow dashboard has been updated to version 2.0 with enhanced SVG visualizations.',
-    type: 'system',
-    read: true,
-    createdAt: '5 days ago',
-  },
-]
-
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
-  const [notifications, setNotifications] = useState<Notification[]>(initialNotifications)
+  const [notifications, setNotifications] = useState<Notification[]>([])
+
+  const refreshNotifications = async () => {
+    const data = await getUserNotifications()
+    setNotifications(data as Notification[])
+  }
+
+  useEffect(() => {
+    let active = true
+    const load = async () => {
+      const data = await getUserNotifications()
+      if (active) {
+        setNotifications(data as Notification[])
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+  }, [])
 
   const unreadCount = notifications.filter((n) => !n.read).length
 
-  const markAllRead = () => {
+  const markAllRead = async () => {
+    // Optimistic update
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+    await markAllNotificationsRead()
   }
 
-  const toggleRead = (id: string) => {
+  const toggleRead = async (id: string) => {
+    const notif = notifications.find((n) => n.id === id)
+    if (!notif) return
+
+    // Optimistic update
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: !n.read } : n))
     )
+    await toggleNotificationRead(id, notif.read)
   }
 
-  const deleteNotification = (id: string) => {
+  const deleteNotification = async (id: string) => {
+    // Optimistic update
     setNotifications((prev) => prev.filter((n) => n.id !== id))
+    await deleteUserNotification(id)
   }
 
-  const clearAll = () => {
+  const clearAll = async () => {
+    // Optimistic update
     setNotifications([])
+    await clearAllNotifications()
   }
 
   return (
@@ -97,6 +92,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         toggleRead,
         deleteNotification,
         clearAll,
+        refreshNotifications,
       }}
     >
       {children}
