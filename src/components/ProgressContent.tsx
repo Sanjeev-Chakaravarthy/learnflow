@@ -7,19 +7,16 @@ import { getCourseConfig } from './CourseCard'
 
 interface ProgressContentProps {
   courses: Course[]
+  weeklyActivity: { day: string; hours: number; sessions: number }[]
+  stats: {
+    modulesCompleted: number
+    focusHours: number
+    streakDays: number
+    level: number
+    currentXP: number
+    maxXP: number
+  }
 }
-
-const weeklyData = [
-  { day: 'Mon', hours: 3.5, sessions: 2 },
-  { day: 'Tue', hours: 5, sessions: 3 },
-  { day: 'Wed', hours: 2, sessions: 1 },
-  { day: 'Thu', hours: 6.5, sessions: 4 },
-  { day: 'Fri', hours: 4, sessions: 2 },
-  { day: 'Sat', hours: 7, sessions: 5 },
-  { day: 'Sun', hours: 1.5, sessions: 1 },
-]
-
-const maxHours = Math.max(...weeklyData.map((d) => d.hours))
 
 function getCourseGradient(title: string): string {
   const titleLower = title.toLowerCase()
@@ -34,7 +31,11 @@ function getCourseGradient(title: string): string {
   }
 }
 
-export default function ProgressContent({ courses }: ProgressContentProps) {
+export default function ProgressContent({
+  courses,
+  weeklyActivity,
+  stats: dbStats,
+}: ProgressContentProps) {
   // Calculate dynamic stats based on courses
   const totalCourses = courses.length
   
@@ -45,8 +46,8 @@ export default function ProgressContent({ courses }: ProgressContentProps) {
     return acc + completed
   }, 0)
 
-  // Approximate total hours based on progress (e.g. 1.5 hours per completed module)
-  const calculatedHours = Math.max(12, totalSessions * 2)
+  // Use focus hours from db stats
+  const calculatedHours = dbStats.focusHours
 
   // Achievements based on progress thresholds
   const completedCourses = courses.filter((c) => c.progress === 100).length
@@ -71,7 +72,7 @@ export default function ProgressContent({ courses }: ProgressContentProps) {
     },
     {
       label: 'Streak',
-      value: '14',
+      value: dbStats.streakDays.toString(),
       unit: 'days',
       icon: Zap,
       color: 'text-tertiary',
@@ -86,6 +87,9 @@ export default function ProgressContent({ courses }: ProgressContentProps) {
       bg: 'bg-surface-container border-outline',
     },
   ]
+
+  const maxHours = Math.max(1, ...weeklyActivity.map((d) => d.hours))
+  const totalHoursThisWeek = Math.round(weeklyActivity.reduce((acc, d) => acc + d.hours, 0) * 10) / 10
 
   return (
     <div className="p-4 md:p-8 max-w-[1200px] mx-auto">
@@ -142,7 +146,7 @@ export default function ProgressContent({ courses }: ProgressContentProps) {
           <span className="text-xs text-on-surface-variant font-inter">Last 7 days</span>
         </div>
         <div className="flex items-end gap-3 h-40">
-          {weeklyData.map((day, i) => (
+          {weeklyActivity.map((day, i) => (
             <div key={day.day} className="flex-1 flex flex-col items-center gap-2">
               <motion.div
                 className="w-full rounded-t-md gradient-progress relative overflow-hidden"
@@ -160,8 +164,8 @@ export default function ProgressContent({ courses }: ProgressContentProps) {
           ))}
         </div>
         <div className="mt-4 flex justify-between text-xs text-on-surface-variant font-inter">
-          <span>Total: 29.5h this week</span>
-          <span>↑ 12% vs last week</span>
+          <span>Total: {totalHoursThisWeek}h this week</span>
+          <span>↑ Dynamic velocity</span>
         </div>
       </motion.div>
 

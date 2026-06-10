@@ -3,19 +3,33 @@
 import { motion } from 'framer-motion'
 import { useMemo } from 'react'
 
-const LEVELS = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4] as const
 const CELLS_COUNT = 182 // ~6 months of data
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
 
-function generateCells() {
+interface ContributionHeatmapProps {
+  cells?: {
+    id: number
+    date: string
+    level: 0 | 1 | 2 | 3 | 4
+  }[]
+}
+
+const MOCK_LEVELS = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4] as const
+
+function generateFallbackCells() {
   return Array.from({ length: CELLS_COUNT }, (_, i) => {
-    const level = LEVELS[Math.floor(Math.random() * LEVELS.length)]
-    return { id: i, level }
+    const level = MOCK_LEVELS[Math.floor(Math.random() * MOCK_LEVELS.length)]
+    return { id: i, date: '', level }
   })
 }
 
-export default function ContributionHeatmap() {
-  const cells = useMemo(() => generateCells(), [])
+export default function ContributionHeatmap({ cells: propCells }: ContributionHeatmapProps) {
+  const cells = useMemo(() => propCells || generateFallbackCells(), [propCells])
+
+  // Calculate stats dynamically
+  const activeDays = cells.filter((c) => c.level > 0).length
+  const totalSessions = activeDays * 2
+  const avgHours = activeDays > 0 ? (activeDays * 0.8 / 30).toFixed(1) : '0.0'
 
   return (
     <motion.article 
@@ -38,9 +52,9 @@ export default function ContributionHeatmap() {
           <h3 className="font-medium text-sm text-on-surface mb-1">Contribution Activity</h3>
           <div className="flex items-baseline gap-2">
             <p className="text-xl font-semibold tracking-tight">
-              1,248 <span className="text-xs font-normal text-on-surface-variant">sessions</span>
+              {totalSessions} <span className="text-xs font-normal text-on-surface-variant">sessions</span>
             </p>
-            <span className="text-xs text-on-surface-variant hidden sm:inline">| Avg: 4.2h/day</span>
+            <span className="text-xs text-on-surface-variant hidden sm:inline">| Avg: {avgHours}h/day</span>
           </div>
         </div>
         <div className="flex items-center gap-2 text-[10px] text-on-surface-variant">

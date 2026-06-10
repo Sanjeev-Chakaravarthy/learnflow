@@ -2,18 +2,39 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { usePathname } from 'next/navigation'
 import { useNotifications } from '@/context/NotificationContext'
+import { logout } from '@/actions/auth'
 import { motion } from 'framer-motion'
 
-export default function Sidebar() {
+interface SidebarProps {
+  profile?: {
+    full_name: string | null
+    username: string | null
+    avatar_url: string | null
+  } | null
+}
+
+export default function Sidebar({ profile }: SidebarProps) {
   const pathname = usePathname()
+  const router = useRouter()
   const { unreadCount } = useNotifications()
   const [isOpen, setIsOpen] = useState(false)
+
+  if (pathname === '/login') return null
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/'
     return pathname.startsWith(href)
+  }
+
+  const handleLogout = async () => {
+    const res = await logout()
+    if (res.success) {
+      router.push('/login')
+      router.refresh()
+    }
   }
 
   const navItems = [
@@ -33,12 +54,16 @@ export default function Sidebar() {
       {/* Mobile Top Bar */}
       <div className="flex md:hidden fixed top-0 left-0 w-full h-16 bg-background/90 backdrop-blur-md border-b border-outline items-center justify-between px-4 z-50">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded border border-outline overflow-hidden">
-            <img
-              alt="User profile photo"
-              className="w-full h-full object-cover grayscale contrast-125"
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuCUkj5Q1HBPvoAxVcX-c7ZyukYfquUusfMh9F6K_fJKwQUSKYwyCD-RyGJhSkD8t3qMtf7UhQDFc66lLQzwecDbpF2qVPe88kFmOuKHwux_hGqLPunQjIttjfgP_G0qomdmAXwp8MQ18YJ_1tQx_xvJtVk22VHdikK9m8rI6AdIojuEc9m-_ZAFc_1SnUPUBdYxFtK_k_Bs0qGAO81Jqh2Oz02KJ3zgKliBZ-o2SPbsipsS1qwP8s7RNAeVKggfa8qi4Ud7rUVysZ4"
-            />
+          <div className="w-8 h-8 rounded border border-outline overflow-hidden bg-primary/20 flex items-center justify-center font-geist text-xs font-bold text-primary-light">
+            {profile?.avatar_url ? (
+              <img
+                alt="User profile photo"
+                className="w-full h-full object-cover grayscale contrast-125"
+                src={profile.avatar_url}
+              />
+            ) : (
+              (profile?.full_name || profile?.username || 'S').charAt(0).toUpperCase()
+            )}
           </div>
           <div className="flex flex-col">
             <h1 className="font-display-lg text-sm font-bold text-on-surface tracking-tight leading-none">
@@ -145,7 +170,10 @@ export default function Sidebar() {
                 Upgrade to Pro
               </button>
             </div>
-            <button className="flex items-center gap-4 px-4 py-3 text-on-surface-variant hover:text-on-surface transition-colors rounded">
+            <button 
+              onClick={handleLogout}
+              className="flex items-center gap-4 px-4 py-3 text-on-surface-variant hover:text-on-surface transition-colors rounded text-left"
+            >
               <span className="material-symbols-outlined text-[20px]">logout</span>
               <span className="font-label-md text-base">Log Out</span>
             </button>
@@ -157,12 +185,16 @@ export default function Sidebar() {
       <nav className="hidden md:flex fixed top-0 left-0 w-20 lg:w-64 h-screen bg-background border-r border-outline flex-col py-8 z-55 transition-all">
         {/* Header */}
         <div className="flex px-6 mb-8 items-center gap-3 justify-center lg:justify-start">
-          <div className="w-8 h-8 rounded border border-outline shrink-0 overflow-hidden">
-            <img
-              alt="User profile photo"
-              className="w-full h-full object-cover grayscale contrast-125"
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuCUkj5Q1HBPvoAxVcX-c7ZyukYfquUusfMh9F6K_fJKwQUSKYwyCD-RyGJhSkD8t3qMtf7UhQDFc66lLQzwecDbpF2qVPe88kFmOuKHwux_hGqLPunQjIttjfgP_G0qomdmAXwp8MQ18YJ_1tQx_xvJtVk22VHdikK9m8rI6AdIojuEc9m-_ZAFc_1SnUPUBdYxFtK_k_Bs0qGAO81Jqh2Oz02KJ3zgKliBZ-o2SPbsipsS1qwP8s7RNAeVKggfa8qi4Ud7rUVysZ4"
-            />
+          <div className="w-8 h-8 rounded border border-outline overflow-hidden bg-primary/20 flex items-center justify-center font-geist text-xs font-bold text-primary-light shrink-0">
+            {profile?.avatar_url ? (
+              <img
+                alt="User profile photo"
+                className="w-full h-full object-cover grayscale contrast-125"
+                src={profile.avatar_url}
+              />
+            ) : (
+              (profile?.full_name || profile?.username || 'S').charAt(0).toUpperCase()
+            )}
           </div>
           <div className="hidden lg:block">
             <h1 className="font-display-lg text-base font-bold text-on-surface tracking-tight leading-none">
@@ -269,9 +301,29 @@ export default function Sidebar() {
               Upgrade to Pro
             </button>
           </div>
+          {profile && (
+            <div className="hidden lg:flex items-center gap-3 px-3 py-2 border-t border-outline/30 pt-4 mt-2">
+              <div className="w-9 h-9 rounded-xl bg-primary/20 border border-outline flex items-center justify-center font-geist text-sm font-bold text-primary-light shrink-0 overflow-hidden">
+                {profile.avatar_url ? (
+                  <img src={profile.avatar_url} alt="Profile" className="w-full h-full object-cover grayscale contrast-125" />
+                ) : (
+                  (profile.full_name || profile.username || 'S').charAt(0).toUpperCase()
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-on-surface truncate leading-none">
+                  {profile.full_name || 'Student'}
+                </p>
+                <p className="text-[10px] text-on-surface-variant truncate mt-1 leading-none">
+                  @{profile.username || 'username'}
+                </p>
+              </div>
+            </div>
+          )}
           <button
+            onClick={handleLogout}
             aria-label="Log Out"
-            className="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface transition-colors rounded justify-center lg:justify-start min-h-[44px] w-full"
+            className="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface transition-colors rounded justify-center lg:justify-start min-h-[44px] w-full text-left"
           >
             <span className="material-symbols-outlined text-[18px]">logout</span>
             <span className="font-label-md text-sm hidden lg:block">Log Out</span>
